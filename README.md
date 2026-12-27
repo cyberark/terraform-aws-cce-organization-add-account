@@ -14,6 +14,7 @@ This module is designed to be run on **AWS member accounts** after the [CCE orga
   - **SCA (Secure Cloud Access)**: Just-in-time privileged access management with optional SSO integration
   - **SIA (Secure Infrastructure Access)**: EC2 instance discovery and secure access
   - **Secrets Hub**: Centralized secrets management and synchronization with AWS Secrets Manager
+  - **Cloud Discovery**: Discovery of cloud service entitlements in AWS IAM Identity Center
 - **Idempotent Operations**: Safe to run multiple times
 - **Standardized Outputs**: Provides ARNs and IDs for all created resources
 
@@ -93,6 +94,7 @@ A complete working example is available in the examples/multiple_services/ direc
 | `sia_role_arn` | The SIA role ARN, if enabled (null otherwise) |
 | `sca_role_arn` | The SCA role ARN, if enabled (null otherwise) |
 | `secrets_hub_role_arn` | The Secrets Hub role ARN, if enabled (null otherwise) |
+| `cds_member_role_arn` | The Cloud Discovery member role ARN, if enabled (null otherwise) |
 
 ## Service Details
 
@@ -151,6 +153,18 @@ Enables centralized secrets management with:
 - Secrets can only be created/managed in the specified AWS regions
 - All managed secrets are tagged with `Sourced by CyberArk`
 - Extended access (including read) can be enabled per secret by tagging with `CyberArk Extended Access: true`
+
+### Cloud Discovery
+
+Enables Cloud Discovery (which discovers cloud service entitlements) in AWS IAM Identity Center. The scan reads the IAM policies of the permission sets in each member account.
+
+**Resources Created:**
+- IAM role: `CDSMemRole-{management-account-id}-{tenant-id}`
+- IAM policy: `CDSMemPolicy-{management-account-id}-{tenant-id}`: read access to IAM policies (`iam:GetPolicy`, `iam:GetPolicyVersion`)
+
+**Configuration:**
+- Enable `cds` in the organization module first. This module reads the IAM Identity Center region and the management account role from the organization.
+- Run this module with `cds` in `services` on each member account. An account without the Cloud Discovery role is not scanned.
 
 ## How It Works
 

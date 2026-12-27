@@ -26,7 +26,7 @@ provider "idsec" {
 
 module "cce_add_account_sia" {
   source  = "cyberark/cce-organization-add-account/aws"
-  version = "0.7.0"
+  version = "0.8.0"
 
   org_onboarding_id = var.org_onboarding_id
   services          = ["sia"]

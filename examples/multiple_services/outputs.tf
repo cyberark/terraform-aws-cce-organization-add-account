@@ -17,3 +17,8 @@ output "sca_role_arn" {
   description = "The IAM role ARN for Secure Cloud Access, if enabled."
   value       = module.cce_add_account.sca_role_arn
 }
+
+output "cds_member_role_arn" {
+  description = "The IAM role ARN for Cloud Discovery, if enabled."
+  value       = module.cce_add_account.cds_member_role_arn
+}

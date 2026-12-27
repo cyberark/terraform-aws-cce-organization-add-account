@@ -22,3 +22,8 @@ output "secrets_hub_role_arn" {
   description = "The ARN of the Secrets Hub role, if enabled."
   value       = contains(local.services, "secrets_hub") ? module.secrets_hub[0].deployed_resources.main : null
 }
+
+output "cds_member_role_arn" {
+  description = "The ARN of the CDS member role, if enabled."
+  value       = contains(local.services, "cds") ? module.cds[0].deployed_resources.main : null
+}

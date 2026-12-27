@@ -38,12 +38,24 @@ locals {
   )
   sca_enable_extended_cli_sessions = try(tobool(tostring(local.parameters.sca.enableExtendedCliSessions)), false)
   sca_service_region               = contains(var.services, "sca") ? data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.sca.service_region : null
+  cds_management_account_role_arn = try(
+    local.parameters.cds.cds_management_account_role_arn,
+    try(local.parameters.cds.CDSManagementAccountRoleArn, null)
+  )
+  cds_management_account_id = try(
+    local.parameters.cds.management_account_id_if_in_org,
+    try(local.parameters.cds.ManagementAccountIdIfInOrg, null)
+  )
+  cds_sso_region = try(
+    local.parameters.cds.sso_region,
+    try(local.parameters.cds.ssoRegion, null)
+  )
 
   # A member account has no version of its own - it inherits the parent organization's. Carrying the
   # organization's version here is what makes an organization upgrade visible to Terraform's plan:
   # the account resource's `services` is never refreshed from the API, so its state holds the
   # last-applied version and a bumped organization version shows up as a diff. Keyed by the API
-  # service name (dpa, sca, secrets_hub), not the module's "sia" alias.
+  # service name (dpa, sca, secrets_hub, cds), not the module's "sia" alias.
   org_service_versions = {
     for service in data.idsec_cce_aws_organization.get_org_onboarding_data.services_data :
     service.name => service.version
@@ -77,6 +89,19 @@ locals {
 
       }
 
+    }] : [],
+
+    contains(var.services, "cds") ? [{
+      service_name = "cds"
+      version      = lookup(local.org_service_versions, "cds", null)
+      resources = {
+        AWSAccountId                = local.account_id
+        CDSManagementAccountRoleArn = local.cds_management_account_role_arn
+        CDSMemberAccountRoleArn     = module.cds[0].deployed_resources.main
+        ManagementAccountIdIfInOrg  = local.cds_management_account_id
+        cdsServiceRegion            = data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.cds.service_region
+        ssoRegion                   = local.cds_sso_region
+      }
     }] : []
   ])
 }
@@ -107,6 +132,14 @@ resource "terraform_data" "validate_services" {
     precondition {
       condition     = !local.sca_sso_enable || try(local.parameters.sca.sso_region, null) != null
       error_message = "sso_region is required when sso_enable is set to true on organization parameters."
+    }
+    precondition {
+      condition = !contains(var.services, "cds") || (
+        local.cds_management_account_role_arn != null &&
+        local.cds_management_account_id != null &&
+        local.cds_sso_region != null
+      )
+      error_message = "cds organization parameters are missing (management role ARN, management account ID or sso_region). Enable cds on the organization first."
     }
   }
 }
@@ -148,6 +181,17 @@ module "secrets_hub" {
   account_id                    = local.account_id
   tenant_id                     = local.tenant_id
   count                         = contains(local.services, "secrets_hub") ? 1 : 0
+}
+
+module "cds" {
+  depends_on = [terraform_data.validate_services]
+
+  source                 = "./modules/cds"
+  cds_service_account_id = data.idsec_cce_aws_tenant_service_details.get_tenant_data.services_details.cds.service_account_id
+  tenant_id              = local.tenant_id
+  management_account_id  = local.cds_management_account_id
+  create_management_role = false
+  count                  = contains(var.services, "cds") ? 1 : 0
 }
 
 resource "idsec_cce_aws_organization_account" "add_account_to_org" {

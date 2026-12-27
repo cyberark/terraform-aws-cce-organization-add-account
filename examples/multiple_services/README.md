@@ -52,6 +52,13 @@ Centralized secrets management with:
 - IAM role: `CyberArk-Secrets-Hub-AllowSecretsAccessRole-{unique-suffix}`
 - IAM policy: `CyberArk-Secrets-Hub-AllowSecretsAccessPolicy`
 
+### Cloud Discovery
+Discovery of cloud service entitlements in AWS IAM Identity Center. Each member account needs the `CDSMemRole` IAM role to be scanned.
+
+**Resources Created:**
+- IAM role: `CDSMemRole-{management-account-id}-{tenant-id}`
+- IAM policy: `CDSMemPolicy-{management-account-id}-{tenant-id}`
+
 ## Prerequisites
 
 1. **Idira Identity Security Platform account**
@@ -88,7 +95,7 @@ Copy terraform.tfvars.example to terraform.tfvars and edit the values, or create
 ```hcl
 org_onboarding_id = "org-abc123"           # From organization module output
 aws_region        = "us-east-1"
-services          = ["sia", "sca", "secrets_hub"]  # Services to enable (must match org config)
+services          = ["sia", "sca", "secrets_hub", "cds"]  # Services to enable (must match org config)
 role_name         = "MyPrefix"      # Optional; prefix for SCA IAM roles when sso_enable = false (see details above)
 ```
 
@@ -122,6 +129,7 @@ After successful deployment, the module outputs:
 - `sia_role_arn`: SIA role ARN (null if not enabled)
 - `sca_role_arn`: SCA role ARN (null if not enabled)
 - `secrets_hub_role_arn`: Secrets Hub role ARN (null if not enabled)
+- `cds_member_role_arn`: ARN of the Cloud Discovery role in this member account (null if not enabled)
 
 ## Important Notes
 
